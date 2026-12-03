@@ -14,6 +14,9 @@ const aiRoutes = require('./routes/ai');
 
 const app = express();
 
+// Trust reverse proxy (Render, Railway, etc.) so secure cookies & req.ip work
+app.set('trust proxy', 1);
+
 // Security
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -22,7 +25,14 @@ app.use(helmet({
 
 // CORS
 app.use(cors({
-  origin: config.corsOrigin,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (config.corsOrigins.includes('*') || config.corsOrigins.includes(normalized)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
   credentials: true,
 }));
 

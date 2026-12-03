@@ -9,15 +9,20 @@ const generateToken = (id) => {
   });
 };
 
+const getCookieOptions = (maxAgeMs) => {
+  const isProd = config.nodeEnv === 'production';
+  return {
+    expires: new Date(Date.now() + maxAgeMs),
+    httpOnly: true,
+    secure: isProd,
+    // Cross-site frontend (e.g. Vercel) -> backend (e.g. Render) requires SameSite=None + Secure
+    sameSite: isProd ? 'none' : 'lax',
+  };
+};
+
 const sendTokenResponse = (user, statusCode, res) => {
   const token = generateToken(user._id);
-
-  const options = {
-    expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-    httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'strict',
-  };
+  const options = getCookieOptions(7 * 24 * 60 * 60 * 1000); // 7 days
 
   res.status(statusCode).cookie('token', token, options).json({
     success: true,
@@ -74,10 +79,7 @@ const login = async (req, res, next) => {
 };
 
 const logout = (req, res) => {
-  res.cookie('token', 'none', {
-    expires: new Date(Date.now() + 10 * 1000),
-    httpOnly: true,
-  });
+  res.cookie('token', 'none', getCookieOptions(10 * 1000));
 
   res.status(200).json({
     success: true,

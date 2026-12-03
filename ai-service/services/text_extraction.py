@@ -133,9 +133,12 @@ def _preprocess_image_for_ocr(image_bytes: bytes):
 def extract_text_from_image(file_bytes: bytes) -> dict:
     """Handle image files with Tesseract (lazy-loaded)."""
     try:
+        import os
         import pytesseract
 
-        pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        win_tesseract = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.name == "nt" and os.path.exists(win_tesseract):
+            pytesseract.pytesseract.tesseract_cmd = win_tesseract
         processed_img = _preprocess_image_for_ocr(file_bytes)
         text = pytesseract.image_to_string(processed_img, config="--oem 3 --psm 3").strip()
         has_text = len(text) > 20
